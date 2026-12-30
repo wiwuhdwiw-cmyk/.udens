@@ -1,0 +1,37 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mc: '1.20.1'
+            java: 17
+            gradle: '8.8'
+          - mc: '1.21.11'
+            java: 21
+            gradle: '9.2.1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: ekstrak
+        run: |
+          unzip -o *${{ matrix.mc }}*.zip -d hasil
+          f=$(find hasil -name build.gradle -print -quit)
+          test -n "$f"
+          mkdir project
+          cp -r "$(dirname "$f")"/. project/
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ matrix.gradle }}
+      - run: gradle build
+        working-directory: project
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pvpbot-${{ matrix.mc }}
+          path: project/build/libs/*.jar
